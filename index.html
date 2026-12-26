@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>D&amp;D Table</title>
+        <link rel="icon" type="image/x-icon" href="./imgs/favicon.ico">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Condensed:wght@700&display=swap">
+        <link rel="stylesheet" href="./src/style.css">
+        <link rel="stylesheet" href="./src/sheet/sheet.css">
+    </head>
+
+    <body class="loading">
+
+        <!-- =====================================================
+            LEFT COLUMN (see sheet/vitals.js and dicePanel.js)
+        ===================================================== -->
+        <div id="mainScreen">
+            <aside id="leftColumn">
+                <div id="topButtons">
+                    <button id="characterButton" class="icon-button" aria-label="Characters" title="Characters">
+                        <img src="./imgs/person.png" alt="">
+                    </button>
+
+                    <button id="inventoryButton" class="icon-button" aria-label="Inventory" title="Inventory">
+                        <img src="./imgs/backpack.png" alt="">
+                    </button>
+
+                    <button id="mapButton" class="icon-button" aria-label="Open the shared map" title="Map (play together)">
+                        <img src="./imgs/map.png" alt="">
+                    </button>
+
+                    <button id="diceSettingsButton" class="icon-button" aria-label="Open dice settings" title="Dice settings">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="3.5" y="3.5" width="17" height="17" rx="3.5" />
+                            <circle cx="8.5" cy="8.5" r="1.3" class="pip" />
+                            <circle cx="15.5" cy="8.5" r="1.3" class="pip" />
+                            <circle cx="12" cy="12" r="1.3" class="pip" />
+                            <circle cx="8.5" cy="15.5" r="1.3" class="pip" />
+                            <circle cx="15.5" cy="15.5" r="1.3" class="pip" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div id="rollMenu">
+                    <button id="hpManagerButton" class="roll-button">
+                        <span>HP</span>
+                        <span>
+                            <span id="hpCurrentDisplay"></span>
+                            <span>/</span>
+                            <span id="hpMaxDisplay"></span>
+                            <span id="tempHPDisplay"></span>
+                        </span>
+                    </button>
+
+                    <!-- At 0 HP -->
+                    <div id="deathSaves" class="hidden" aria-label="Death saves">
+                        <div class="death-saves-header">
+                            <span>Death saves</span>
+                            <span id="deathSaveStatus"></span>
+                            <button id="resetDeathSaves" type="button" title="Clear all death saves">Reset</button>
+                        </div>
+
+                        <div class="death-save-row">
+                            <span>Successes</span>
+                            <div class="death-save-boxes" data-kind="successes"></div>
+                        </div>
+
+                        <div class="death-save-row">
+                            <span>Failures</span>
+                            <div class="death-save-boxes" data-kind="failures"></div>
+                        </div>
+
+                        <button id="rollDeathSave" class="primary" title="d20: 10 or higher succeeds, 1 is two failures, 20 gets you back up">Roll death save</button>
+                    </div>
+
+                    <div class="two-column">
+                        <button id="acButton" class="roll-button" title="How your Armor Class is made up">
+                            <span>AC</span>
+                            <span id="acDisplay"></span>
+                        </button>
+
+                        <button id="initiativeButton" class="roll-button" title="Roll initiative">
+                            <span>Initiative</span>
+                            <span id="initiativeDisplay"></span>
+                        </button>
+
+                        <button id="speedButton" class="roll-button">
+                            <span>Speed</span>
+                            <span id="speedDisplay"></span>
+                        </button>
+
+                        <button class="roll-button static" disabled>
+                            <span>Prof.</span>
+                            <span id="proficiencyDisplay"></span>
+                        </button>
+
+                        <button id="inspirationButton" class="roll-button" title="Click when you get or spend it">
+                            <span>Inspiration</span>
+                            <span id="inspirationDisplay"></span>
+                        </button>
+
+                        <button id="restButton" class="roll-button">
+                            <span>Rest</span>
+                        </button>
+                    </div>
+
+                    <button id="conditionsButton" class="roll-button">
+                        <span>Conditions</span>
+                    </button>
+
+                    <div id="conditionChips" class="chips"></div>
+
+                    <hr class="roll-divider">
+
+                    <div class="rolls-title">Next d20 roll</div>
+
+                    <div id="rollMode" class="segmented" aria-label="Next d20 roll">
+                        <button type="button" data-mode="disadvantage">Disadv.</button>
+                        <button type="button" data-mode="normal">Normal</button>
+                        <button type="button" data-mode="advantage">Adv.</button>
+                    </div>
+
+                    <!-- Clicking a die asks how many to roll; hovering it shows quick buttons for 1–6 dice -->
+                    <div id="diceGrid" class="two-column">
+                    <div class="dice-cell" data-sides="4">
+                        <button class="roll-button dice-button">
+                            <span>D4</span>
+                        </button>
+
+                        <div class="quick-roll" aria-label="Quick roll">
+                            <button data-count="1">1</button>
+                            <button data-count="2">2</button>
+                            <button data-count="3">3</button>
+                            <button data-count="4">4</button>
+                            <button data-count="5">5</button>
+                            <button data-count="6">6</button>
+                        </div>
+                    </div>
+
+                    <div class="dice-cell" data-sides="6">
+                        <button class="roll-button dice-button">
+                            <span>D6</span>
+                        </button>
+
+                        <div class="quick-roll" aria-label="Quick roll">
+                            <button data-count="1">1</button>
+                            <button data-count="2">2</button>
+                            <button data-count="3">3</button>
+                            <button data-count="4">4</button>
+                            <button data-count="5">5</button>
+                            <button data-count="6">6</button>
+                        </div>
+                    </div>
+
+                    <div class="dice-cell" data-sides="8">
+                        <button class="roll-button dice-button">
+                            <span>D8</span>
+                        </button>
+
+                        <div class="quick-roll" aria-label="Quick roll">
+                            <button data-count="1">1</button>
+                            <button data-count="2">2</button>
+                            <button data-count="3">3</button>
+                            <button data-count="4">4</button>
+                            <button data-count="5">5</button>
+                            <button data-count="6">6</button>
+                        </div>
+                    </div>
+
+                    <div class="dice-cell" data-sides="10">
+                        <button class="roll-button dice-button">
+                            <span>D10</span>
+                        </button>
+
+                        <div class="quick-roll" aria-label="Quick roll">
+                            <button data-count="1">1</button>
+                            <button data-count="2">2</button>
+                            <button data-count="3">3</button>
+                            <button data-count="4">4</button>
+                            <button data-count="5">5</button>
+                            <button data-count="6">6</button>
+                        </div>
+                    </div>
+
+                    <div class="dice-cell" data-sides="12">
+                        <button class="roll-button dice-button">
+                            <span>D12</span>
+                        </button>
+
+                        <div class="quick-roll" aria-label="Quick roll">
+                            <button data-count="1">1</button>
+                            <button data-count="2">2</button>
+                            <button data-count="3">3</button>
+                            <button data-count="4">4</button>
+                            <button data-count="5">5</button>
+                            <button data-count="6">6</button>
+                        </div>
+                    </div>
+
+                    <div class="dice-cell" data-sides="20">
+                        <button class="roll-button dice-button">
+                            <span>D20</span>
+                        </button>
+
+                        <div class="quick-roll" aria-label="Quick roll">
+                            <button data-count="1">1</button>
+                            <button data-count="2">2</button>
+                            <button data-count="3">3</button>
+                            <button data-count="4">4</button>
+                            <button data-count="5">5</button>
+                            <button data-count="6">6</button>
+                        </div>
+                    </div>
+
+                        <button id="rollD100Button" class="roll-button">
+                            <span>D100</span>
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- =====================================================
+                THE SHEET (filled in by main.js)
+            ===================================================== -->
+            <main id="sheet">
+                <p class="loading-text">Loading the rules…</p>
+            </main>
+        </div>
+
+        <footer id="credits">
+            Uses the D&amp;D System Reference Documents 5.1 and 5.2 by Wizards of the Coast LLC, under
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
+            Not affiliated with Wizards of the Coast.
+        </footer>
+
+        <!-- =====================================================
+            HOW MANY DICE
+        ===================================================== -->
+        <div id="rollDiceOverlay" class="overlay hidden">
+            <form id="rollDiceForm" class="modal" role="dialog" aria-modal="true" aria-labelledby="rollDiceTitle">
+                <h2 id="rollDiceTitle">Roll d6</h2>
+
+                <hr class="roll-divider">
+
+                <div class="modal-element">
+                    <label for="rollDiceInput">Amount</label>
+                    <input class="modal-input" id="rollDiceInput" type="number" min="1" max="40" step="1" value="1">
+                </div>
+
+                <div class="button-pair">
+                    <button class="primary" type="submit">Roll</button>
+                    <button id="cancelRollDice" class="danger" type="button">Cancel</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- =====================================================
+            DICE SETTINGS (see diceSettings.js)
+        ===================================================== -->
+        <div id="diceSettingsOverlay" class="overlay hidden">
+            <div class="modal" role="dialog" aria-modal="true" aria-labelledby="diceSettingsTitle">
+                <h2 id="diceSettingsTitle">Dice</h2>
+
+                <hr class="roll-divider">
+
+                <div class="dice-color-row">
+                    <span>Dice</span>
+                    <div id="diceColorPicker"></div>
+                </div>
+
+                <label class="dice-two-tone">
+                    <input id="diceTwoTone" type="checkbox">
+                    <span>Two-tone: swirl a second colour through it</span>
+                </label>
+
+                <div id="diceColor2Row" class="dice-color-row hidden">
+                    <span>Second colour</span>
+                    <div id="diceColor2Picker"></div>
+                </div>
+
+                <div class="dice-color-row">
+                    <span>Numbers</span>
+                    <div id="diceLabelColorPicker"></div>
+                </div>
+
+                <div id="diceFinishes" class="dice-finishes"></div>
+
+                <div class="actions">
+                    <button id="testDiceButton" class="primary">Test roll</button>
+                    <button id="closeDiceSettings">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =====================================================
+            DICE
+        ===================================================== -->
+        <div id="animationOverlay" class="dice-overlay hidden">
+            <div id="diceBox"></div>
+        </div>
+
+        <script type="module" src="./src/main.js"></script>
+    </body>
+</html>

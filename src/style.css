@@ -1,0 +1,943 @@
+/*
+ * The "Beyond" look, like the D&D Beyond character sheet: dark slate,
+ * framed boxes, condensed capitals and a bright blue. Every colour comes
+ * from these variables; map.css uses them too.
+ */
+:root {
+    --font-body: "Roboto", "Segoe UI", system-ui, sans-serif;
+    --font-label: "Roboto Condensed", "Arial Narrow", sans-serif;
+
+    --bg: #1d2229;
+    --bg-glow: #2a313a;
+    --panel: #262c34;
+    --panel-2: #1a1e24;
+    --button-hover: #2b333d;
+    --inset: #1b2027;
+    --input: #15191e;
+
+    --text: #eceef1;
+    --muted: #8d97a3;
+    --accent: #1b9af7;
+    --accent-hover: #47aef9;
+    --accent-rgb: 27, 154, 247;
+    --on-accent: #ffffff;
+    --highlight: #e40712;
+
+    --danger: #e5484d;
+    --danger-rgb: 229, 72, 77;
+    --danger-text: #ff8a8d;
+    --danger-inset: #2a1719;
+    --success: #3fb950;
+    --success-text: #7ee08f;
+
+    --border: #3d4855;
+    --border-strong: #56636f;
+
+    /* The frames' inner line */
+    --frame: #2f3842;
+
+    --backdrop: rgba(10, 12, 15, 0.7);
+
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    width: 100%;
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+
+    /* The lighter band along the top, like the sheet's header */
+    background: linear-gradient(var(--bg-glow) 0, var(--bg) 320px) fixed, var(--bg);
+
+    color: var(--text);
+
+    font-family: var(--font-body);
+
+    overflow: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button {
+    color: var(--text);
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    background: var(--panel-2);
+
+    cursor: pointer;
+
+    transition:
+        background 0.15s,
+        transform 0.08s,
+        border-color 0.15s;
+}
+
+button:hover {
+    background: var(--button-hover);
+    border-color: var(--border-strong);
+}
+
+button:active {
+    transform: translateY(1px);
+}
+
+button:disabled {
+    cursor: default;
+
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+}
+
+.hidden {
+    display: none !important;
+}
+
+.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+}
+
+.primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+}
+
+.danger {
+    border-color: rgba(var(--danger-rgb), 0.45);
+}
+
+.danger:hover {
+    border-color: rgba(var(--danger-rgb), 0.65);
+}
+
+.roll-divider {
+    width: 100%;
+}
+
+.actions {
+    display: flex;
+    justify-content: flex-end;
+
+    gap: 10px;
+
+    margin-top: 22px;
+}
+
+/* Two side-by-side buttons, e.g. Damage / Heal */
+.button-pair {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+
+    margin-top: 16px;
+}
+
+.actions button,
+.button-pair button {
+    min-width: 120px;
+    min-height: 42px;
+
+    padding: 10px 22px;
+}
+
+/* =========================================================
+   MAIN SCREEN
+   ========================================================= */
+
+#mainScreen {
+    position: relative;
+
+    width: 100vw;
+    height: 100vh;
+}
+
+/* The round buttons in the top left, spread over the width of the menu below */
+#topButtons {
+    position: absolute;
+    left: 18px;
+    top: 18px;
+
+    width: 310px;
+
+    display: flex;
+    justify-content: space-between;
+
+    z-index: 5;
+}
+
+.icon-button {
+    width: 62px;
+    height: 62px;
+
+    display: grid;
+    place-items: center;
+
+    padding: 0;
+
+    border-radius: 50%;
+
+    background: var(--panel);
+}
+
+.icon-button img {
+    display: block;
+
+    width: 34px;
+    height: 34px;
+
+    pointer-events: none;
+    user-select: none;
+}
+
+.icon-button svg {
+    width: 34px;
+    height: 34px;
+
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+
+    pointer-events: none;
+}
+
+.icon-button svg .pip {
+    fill: #fff;
+    stroke: none;
+}
+
+#rollMenu {
+    position: absolute;
+    left: 18px;
+    top: 96px;
+
+    width: 310px;
+
+    /* On short screens the menu scrolls rather than being cut off */
+    max-height: calc(100vh - 96px);
+    overflow-y: auto;
+    scrollbar-width: none;
+
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    padding-bottom: 18px;
+}
+
+.roll-button {
+    width: 100%;
+    min-height: 48px;
+
+    padding: 10px 14px;
+
+    text-align: left;
+
+    font-size: 16px;
+    font-weight: 650;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* Slightly shorter buttons in the left menu so it fits on a 1080p screen */
+#rollMenu .roll-button,
+.roll-button span:first-child {
+    min-width: 0;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.roll-button span:last-child {
+    flex-shrink: 0;
+
+    margin-left: 10px;
+}
+
+#tempHPDisplay {
+    color: var(--highlight);
+}
+
+/* =========================================================
+   DICE
+   ========================================================= */
+
+.dice-cell {
+    position: relative;
+}
+
+/* Hovering a die shows quick-roll buttons for 1–6 dice in the right part of its button */
+.quick-roll {
+    position: absolute;
+
+    top: 4px;
+    right: 5px;
+    bottom: 4px;
+
+    width: 66px;
+
+    display: none;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+}
+
+.dice-cell:hover .quick-roll,
+.quick-roll:focus-within {
+    display: grid;
+}
+
+.quick-roll button {
+    padding: 0;
+
+    font-size: 11px;
+
+    background: var(--panel);
+
+    border-radius: 5px;
+
+    font-weight: 700;
+}
+
+.quick-roll button:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+}
+
+/* Buttons in two columns: AC / Initiative, dice */
+.two-column {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* equal columns, even with long names */
+    gap: 8px;
+}
+
+/* =========================================================
+   OVERLAY
+   ========================================================= */
+
+.overlay {
+    position: fixed;
+    inset: 0;
+
+    display: grid;
+    place-items: center;
+
+    z-index: 20;
+
+    padding: 20px;
+
+    background: var(--backdrop);
+}
+
+.modal {
+    width: min(560px, 94vw);
+    max-height: 90vh;
+
+    overflow-y: auto;
+
+    padding: 22px;
+
+    background: var(--panel);
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+}
+
+.modal h2 {
+    margin: 0 0 18px;
+
+    font-size: 22px;
+}
+
+.modal-input {
+    width: 100%;
+
+    padding: 8px 9px;
+
+    border: 1px solid var(--border);
+    border-radius: 7px;
+
+    background: var(--input);
+    color: var(--text);
+}
+
+.modal-input:focus {
+    outline: none;
+
+    border-color: var(--accent);
+}
+
+.modal-input:disabled {
+    color: var(--muted);
+    opacity: 0.7;
+}
+
+.modal-element {
+    display: grid;
+
+    grid-template-columns: 1fr 110px;
+    margin: 8px 0;
+
+    align-items: center;
+}
+
+/* =========================================================
+   RESULTS
+   ========================================================= */
+
+.result-row {
+    display: flex;
+
+    justify-content: space-between;
+
+    padding: 10px 12px;
+    margin: 10px 0;
+
+    background: var(--inset);
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.result-label {
+    color: var(--muted);
+}
+
+.rolls {
+    margin-top: 15px;
+    padding: 12px;
+
+    background: var(--inset);
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.rolls-title {
+    margin-bottom: 8px;
+
+    color: var(--muted);
+
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.dice-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.die {
+    width: 34px;
+    height: 34px;
+
+    display: grid;
+    place-items: center;
+
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+
+    background: var(--panel-2);
+
+    font-weight: 700;
+}
+
+.die.high {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* =========================================================
+   FULL-SCREEN 3D DICE
+   ========================================================= */
+
+.dice-overlay {
+    position: fixed;
+    inset: 0;
+
+    z-index: 9999;
+
+    overflow: hidden;
+
+    background: transparent;
+}
+
+#diceBox {
+    position: absolute;
+    inset: 0;
+
+    overflow: hidden;
+
+    pointer-events: none;
+}
+
+#diceBox canvas {
+    position: absolute;
+
+    top: 0;
+    left: 0;
+
+    display: block;
+
+    width: 100% !important;
+    height: 100% !important;
+
+    max-width: none;
+    max-height: none;
+}
+
+/* =========================================================
+   DEATH SAVES (at 0 HP; see sheet/vitals.js)
+   ========================================================= */
+
+#hpManagerButton.down {
+    border-color: var(--danger);
+}
+
+#hpManagerButton.down #hpCurrentDisplay {
+    color: var(--danger);
+}
+
+#deathSaves {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    padding: 10px 14px 12px;
+
+    background: var(--danger-inset);
+
+    border: 1px solid var(--danger);
+    border-radius: 8px;
+}
+
+.death-saves-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.death-saves-header > span:first-child {
+    color: var(--muted);
+}
+
+#deathSaveStatus {
+    flex: 1;
+
+    color: var(--danger);
+}
+
+#deathSaveStatus[data-kind="stable"] {
+    color: var(--success-text);
+}
+
+#resetDeathSaves {
+    padding: 3px 9px;
+
+    font-size: 12px;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.death-save-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    font-size: 15px;
+    font-weight: 650;
+}
+
+.death-save-boxes {
+    display: flex;
+    gap: 8px;
+}
+
+.death-save-box {
+    width: 22px;
+    height: 22px;
+
+    padding: 0;
+
+    border: 2px solid var(--muted);
+    border-radius: 50%;
+
+    background: none;
+}
+
+.death-save-boxes[data-kind="successes"] .death-save-box.checked {
+    border-color: var(--success);
+    background: var(--success);
+    box-shadow: inset 0 0 0 3px var(--danger-inset);
+}
+
+.death-save-boxes[data-kind="failures"] .death-save-box.checked {
+    border-color: var(--danger);
+    background: var(--danger);
+    box-shadow: inset 0 0 0 3px var(--danger-inset);
+}
+
+#rollDeathSave {
+    padding: 8px;
+
+    font-weight: 650;
+}
+
+/* =========================================================
+   DICE SETTINGS (see diceSettings.js)
+   ========================================================= */
+
+#diceSettingsOverlay .dice-finishes {
+    margin: 10px 0 4px;
+}
+
+.dice-color-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    margin: 8px 0;
+}
+
+.dice-two-tone {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    margin: 12px 0;
+
+    color: var(--muted);
+
+    cursor: pointer;
+}
+
+.dice-two-tone input {
+    width: 18px;
+    height: 18px;
+
+    accent-color: var(--accent);
+}
+
+/* =========================================================
+   COLOUR PICKER (see colorPicker.js)
+   ========================================================= */
+
+.color-button {
+    min-width: 150px;
+
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    padding: 6px 12px 6px 6px;
+
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.color-button-swatch {
+    width: 26px;
+    height: 26px;
+
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 6px;
+}
+
+.color-popover {
+    position: fixed;
+
+    z-index: 30;
+
+    width: 244px;
+
+    padding: 10px;
+
+    background: var(--panel);
+
+    border: 1px solid var(--border);
+    border-radius: 10px;
+
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+.color-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+}
+
+.color-tile {
+    aspect-ratio: 1;
+
+    padding: 0;
+
+    border: 2px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+}
+
+.color-tile:hover {
+    border-color: var(--on-accent);
+}
+
+.color-tile.selected {
+    border-color: var(--on-accent);
+    box-shadow: 0 0 0 2px var(--accent);
+}
+
+.color-tile.color-random {
+    width: 100%;
+
+    aspect-ratio: auto;
+
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    margin-bottom: 8px;
+    padding: 6px;
+
+    background: var(--panel-2);
+
+    font-size: 14px;
+}
+
+.color-custom {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    margin-top: 10px;
+    padding: 6px;
+
+    border-radius: 7px;
+
+    background: var(--panel-2);
+
+    cursor: pointer;
+
+    font-size: 14px;
+}
+
+.color-custom input {
+    width: 32px;
+    height: 26px;
+
+    padding: 0;
+
+    border: none;
+
+    background: none;
+
+    cursor: pointer;
+}
+
+/* The finishes in the dice window */
+.dice-finishes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.dice-finish {
+    padding: 8px 6px;
+
+    font-size: 14px;
+}
+
+.dice-finish.selected {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+    color: var(--on-accent);
+}
+
+/* =========================================================
+   BEYOND LOOK
+   ========================================================= */
+
+/* Framed boxes: an outer line, a gap, then a fainter inner line */
+.roll-button,
+.result-row,
+.rolls {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+
+    box-shadow: inset 0 0 0 2px var(--panel-2), inset 0 0 0 3px var(--frame);
+}
+
+.result-row,
+.rolls {
+    box-shadow: inset 0 0 0 2px var(--inset), inset 0 0 0 3px var(--frame);
+}
+
+.roll-button:hover:not(:disabled) {
+    border-color: var(--accent);
+}
+
+/* Condensed capitals for buttons and labels */
+.roll-button,
+.actions button,
+.button-pair button,
+#rollDeathSave {
+    font-family: var(--font-label);
+    font-weight: 700;
+
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+/* A touch smaller, so labels fit in capitals */
+.roll-button {
+    font-size: 15px;
+}
+
+.rolls-title,
+.death-saves-header > span:first-child {
+    font-family: var(--font-label);
+    font-weight: 700;
+
+    color: var(--text);
+
+    font-size: 13px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+/* Registered so the fill slides when the health changes */
+@property --hp {
+    syntax: "<percentage>";
+    inherits: false;
+    initial-value: 100%;
+}
+
+@property --hp-temp {
+    syntax: "<percentage>";
+    inherits: false;
+    initial-value: 100%;
+}
+
+/*
+ * Hit points in the sheet's bright blue box, filled from the left as far as the
+ * health goes (--hp), then temporary HP in a darker blue (to --hp-temp; see sheet/vitals.js)
+ */
+#hpManagerButton {
+    --hp-fill: var(--accent);
+    --hp-temp-fill: #0e5f9c;
+    --hp-empty: var(--panel-2);
+
+    border-color: var(--accent);
+
+    background: linear-gradient(
+        to right,
+        var(--hp-fill) var(--hp),
+        var(--hp-temp-fill) var(--hp) var(--hp-temp),
+        var(--hp-empty) var(--hp-temp)
+    );
+    box-shadow: none;
+
+    color: #fff;
+
+    transition:
+        --hp 0.4s ease,
+        --hp-temp 0.4s ease,
+        border-color 0.15s,
+        transform 0.08s;
+}
+
+#hpManagerButton:hover {
+    --hp-fill: var(--accent-hover);
+    --hp-temp-fill: #1572b8;
+    --hp-empty: var(--button-hover);
+}
+
+#hpManagerButton #tempHPDisplay {
+    color: #fff;
+}
+
+#hpManagerButton.down {
+    border-color: var(--danger);
+
+    background: var(--danger);
+}
+
+#hpManagerButton.down #hpCurrentDisplay {
+    color: #fff;
+}
+
+#deathSaves {
+    border-radius: 6px;
+
+    box-shadow: inset 0 0 0 2px var(--danger-inset), inset 0 0 0 3px rgba(var(--danger-rgb), 0.35);
+}
+
+#deathSaveStatus {
+    color: var(--danger-text);
+}
+
+/* Window titles: plain and clean; section headings in condensed capitals */
+.modal h2 {
+    font-weight: 500;
+}
+
+.modal h3 {
+    margin: 0;
+
+    font-size: 17px;
+    font-family: var(--font-label);
+    font-weight: 700;
+
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+/* Header icons: plain white glyphs, no circles */
+.icon-button {
+    border-color: transparent;
+    border-radius: 8px;
+
+    background: transparent;
+}
+
+.icon-button:hover {
+    border-color: var(--border);
+
+    background: var(--button-hover);
+}
+
+.roll-divider {
+    height: 1px;
+
+    margin: 4px 0;
+
+    border: 0;
+
+    background: var(--border);
+}
+
