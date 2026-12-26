@@ -9,7 +9,7 @@ import Peer from "peerjs";
  * The DM isn't a player and has no token.
  *
  * Shared game (the DM's copy):
- *   { players: { [playerId]: { name, summary, token: { x, y }, online } },
+ *   { players: { [playerId]: { name, token: { x, y }, online } },
  *     mapName (the board being shown), coordinates,
  *     ...the scene on that board:
  *     gridSize,
@@ -21,12 +21,8 @@ import Peer from "peerjs";
  *     noteMarkers: [{ id, x, y, title }] (the DM's shortcuts to notes; never sent to players),
  *     scenes: { [board name]: the same for the room's other boards, plus tokens: { [playerId]: { x, y } } } }
  *
- * Only the DM gets the full character summaries. Players are sent names,
- * health and token positions only (see publicPlayer), so the rest can't be
- * dug out of their browser either.
- *
  * Messages
- *   player → DM:  hello { id, name, summary }, summary { summary }, move { id, x, y },
+ *   player → DM:  hello { id, name }, move { id, x, y },
  *                 ping { x, y }, stroke { stroke }, erase { ids } (their own lines)
  *   DM → player:  game { game }  (also when the DM switches to another board)
  *                 player { id, player }, move { id, x, y },
@@ -63,13 +59,10 @@ export function normalizeRoomCode(text) {
 
 /* What players get to see of another player. */
 function publicPlayer(player) {
-    const summary = player.summary;
-
     return {
         name: player.name,
         online: player.online,
-        token: player.token,
-        summary: summary ? { hp: summary.hp, maxHp: summary.maxHp, tempHp: summary.tempHp } : null
+        token: player.token
     };
 }
 
@@ -110,7 +103,7 @@ function saveGame(code, game) {
 
 export class Room {
     /*
-     * me:      { id, name, summary }
+     * me:      { id, name }
      * spawn:   () => { x, y } for a new player's token
      * events:  { status(text, kind), game(game), move(id, x, y),
      *            playerJoined(connection)  DM: send them the board
@@ -122,7 +115,6 @@ export class Room {
      *          kind is "connecting", "connected" or "error"
      */
     constructor({ code, isHost, me, spawn, events }) {
-        // me.summary is unused for the DM
         this.code = code;
         this.isHost = isHost;
         this.me = me;
@@ -165,13 +157,6 @@ export class Room {
         } else {
             this.sendToHost({ type: "move", id, x, y });
         }
-    }
-
-    /* Players only: share your character sheet with the DM. */
-    updateSummary(summary) {
-        this.me.summary = summary;
-
-        this.sendToHost({ type: "summary", summary });
     }
 
     /* DM: everyone forgets the board and gets the game again (e.g. another board). */
@@ -285,7 +270,6 @@ export class Room {
 
                 this.upsertPlayer(id, {
                     name: String(message.name || "Player").slice(0, 30),
-                    summary: message.summary ?? null,
                     online: true
                 });
 
@@ -293,19 +277,6 @@ export class Room {
                 this.broadcastPlayer(id, connection);
                 this.events.game(this.game);
                 this.events.playerJoined(connection);
-                break;
-            }
-
-            case "summary": {
-                const id = connection.playerId;
-
-                if (!id) {
-                    return;
-                }
-
-                this.upsertPlayer(id, { summary: message.summary ?? null });
-                this.broadcastPlayer(id); // including the sender: their own health bar comes from here
-                this.events.game(this.game);
                 break;
             }
 
@@ -339,7 +310,6 @@ export class Room {
         if (!players[id]) {
             players[id] = {
                 name: "Player",
-                summary: null,
                 online: false,
                 token: this.spawn()
             };
@@ -430,7 +400,7 @@ export class Room {
         connection.on("open", () => {
             this.host = connection;
 
-            connection.send({ type: "hello", id: this.me.id, name: this.me.name, summary: this.me.summary });
+            connection.send({ type: "hello", id: this.me.id, name: this.me.name });
 
             this.events.status("Connected", "connected");
         });

@@ -1185,36 +1185,6 @@ body.panel-open #playersPanel {
     font-size: 13px;
 }
 
-/* DM: a player's death saves (at 0 HP) */
-.overview-death-saves {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-}
-
-.death-save-marks {
-    display: flex;
-    gap: 3px;
-
-    color: var(--muted);
-
-    font-weight: 700;
-}
-
-.death-save-marks.successes .filled {
-    color: var(--success-text);
-}
-
-.death-save-marks.failures .filled {
-    color: var(--danger);
-}
-
-.overview-chip.danger {
-    border-color: var(--danger);
-    color: var(--danger-text);
-}
-
 /* Where a dragged entry will land */
 .list-entry.drop-before {
     box-shadow: 0 -3px 0 var(--accent);
@@ -1337,18 +1307,6 @@ body.panel-open #playersPanel {
     color: var(--text);
 }
 
-.details-toggle {
-    transition: transform 0.15s;
-}
-
-.list-entry.collapsed .details-toggle {
-    transform: rotate(-90deg);
-}
-
-.list-entry.collapsed .entry-details {
-    display: none;
-}
-
 /* DM: an enemy's health */
 .enemy-hp-controls {
     display: grid;
@@ -1411,25 +1369,6 @@ body.panel-open #playersPanel {
     font-weight: 700;
 }
 
-.overview-stats,
-.overview-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-}
-
-.overview-stats {
-    margin-top: 8px;
-}
-
-.overview-section {
-    margin-top: 10px;
-}
-
-.overview-section .rolls-title {
-    margin-bottom: 5px;
-}
-
 .overview-chip {
     padding: 2px 8px;
 
@@ -1439,16 +1378,6 @@ body.panel-open #playersPanel {
     border-radius: 4px;
 
     font-size: 12px;
-}
-
-.overview-chip.muted {
-    color: var(--muted);
-    opacity: 0.6;
-}
-
-.overview-chip.active {
-    border-color: var(--accent);
-    color: var(--text);
 }
 
 .loose-letters {
@@ -1984,13 +1913,6 @@ button.note-link:hover {
    MONSTERS (see monsters.js)
    ========================================================= */
 
-.overview-title {
-    margin: 6px 0;
-
-    font-size: 13px;
-    font-weight: 700;
-}
-
 #monstersButton {
     padding: 6px 12px;
 }
@@ -2111,4 +2033,19 @@ button.note-link:hover {
 .floating-body,
 .monster-results {
     scrollbar-color: var(--border) transparent;
+}
+
+.monster-credit {
+    margin: 0;
+    padding: 8px 12px;
+
+    border-top: 1px solid var(--frame);
+
+    color: var(--muted);
+
+    font-size: 11px;
+}
+
+.monster-credit a {
+    color: inherit;
 }

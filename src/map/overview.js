@@ -1,4 +1,4 @@
-import { $, element, formatModifier } from "../dom.js";
+import { $, element } from "../dom.js";
 import { tokenColor } from "./mapView.js";
 
 /*
@@ -7,30 +7,19 @@ import { tokenColor } from "./mapView.js";
  * on the map.
  *
  * The DM can drag entries into order, set initiative numbers, rename enemies
- * and others, track their health, and sees every player's full character and
- * whose turn it is. Players see names, initiative numbers and players' health only.
+ * and others, track their health, and sees whose turn it is. Players see names
+ * and initiative numbers only.
  *
  * entry: { key, kind: "player" | "enemy" | "other", id, name, initiative, current (DM),
- *          player: online, summary
+ *          player: online
  *          enemy (DM only): hp, maxHp, saved (as a template), monster (its stat block)
  *          other: type ("ally" | "event"); DM only: hp, maxHp (null: no health), hasToken, hidden }
  */
 
 const playerList = $("playerList");
 
-// DM: player cards with their details folded away
-const collapsed = new Set();
-
 // The entry being dragged to a new place in the order
 let draggingKey = null;
-
-function section(title, content) {
-    const wrapper = element("div", "overview-section");
-
-    wrapper.append(element("div", "rolls-title", title), content);
-
-    return wrapper;
-}
 
 function chip(text, className = "") {
     return element("span", `overview-chip ${className}`.trim(), text);
@@ -46,13 +35,13 @@ function iconButton(text, title, onClick) {
     return button;
 }
 
-function healthBar(hp, maxHp, tempHp = 0) {
+function healthBar(hp, maxHp) {
     const bar = element("div", "health-bar");
     const fill = element("div", "health-fill");
     const label = element("div", "health-label");
 
     fill.style.width = `${Math.max(0, Math.min(1, maxHp ? hp / maxHp : 0)) * 100}%`;
-    label.textContent = `HP ${hp} / ${maxHp}` + (tempHp > 0 ? ` +${tempHp}` : "");
+    label.textContent = `HP ${hp} / ${maxHp}`;
 
     bar.append(fill, label);
 
@@ -76,86 +65,6 @@ function numberInput(value, { min, placeholder, title }) {
     }
 
     return input;
-}
-
-/*
- * =========================================================
- * PLAYER DETAILS (DM)
- * =========================================================
- */
-
-/* At 0 HP: three boxes for successes and three for failures, like on the character sheet. */
-function deathSavesSection(saves) {
-    const content = element("div", "overview-death-saves");
-
-    const marks = (count, symbol, className) => {
-        const row = element("span", `death-save-marks ${className}`);
-
-        for (let i = 0; i < 3; i++) {
-            row.append(element("span", i < count ? "filled" : "", i < count ? symbol : "○"));
-        }
-
-        return row;
-    };
-
-    content.append(marks(saves.successes, "✓", "successes"), marks(saves.failures, "✗", "failures"));
-
-    if (saves.failures >= 3) {
-        content.append(chip("Dead", "danger"));
-    } else if (saves.successes >= 3) {
-        content.append(chip("Stable", "active"));
-    }
-
-    return section("Death saves", content);
-}
-
-function playerDetails(summary) {
-    const details = element("div", "entry-details");
-
-    // Values from another player's browser: text only
-    const chips = (title, texts) => {
-        if (texts.length) {
-            const content = element("div", "overview-chips");
-
-            content.append(...texts.map(text => chip(...[].concat(text))));
-            details.append(section(title, content));
-        }
-    };
-
-    if (summary.title) {
-        details.append(element("div", "overview-title", summary.title));
-    }
-
-    if (summary.deathSaves) {
-        details.append(deathSavesSection(summary.deathSaves));
-    }
-
-    const stats = element("div", "overview-stats");
-
-    stats.append(
-        chip(`AC ${summary.ac}`),
-        chip(`Init ${formatModifier(summary.initiative)}`),
-        chip(`${summary.speed} ft.`),
-        chip(`Perception ${summary.passives?.perception ?? "–"}`),
-        ...(summary.dcs ?? []).map(({ name, dc }) => chip(`${name} DC ${dc}`))
-    );
-    details.append(stats);
-
-    chips("Conditions", [
-        ...(summary.conditions ?? []).map(name => [name.charAt(0).toUpperCase() + name.slice(1), "danger"]),
-        ...(summary.exhaustion ? [[`Exhaustion ${summary.exhaustion}`, "danger"]] : []),
-        ...(summary.concentration ? [[`Concentrating: ${summary.concentration}`, "active"]] : []),
-        ...(summary.inspiration ? [["Inspiration", "active"]] : [])
-    ]);
-    chips("Saves", Object.entries(summary.saves ?? {}).map(([ability, bonus]) => `${ability.toUpperCase()} ${formatModifier(bonus)}`));
-
-    const left = ({ name, left, max }) => [`${name} · ${left}/${max}`, left === 0 ? "muted" : ""];
-
-    chips("Spell slots", (summary.slots ?? []).map(left));
-    chips("Limited use", (summary.resources ?? []).map(left));
-    chips("Equipped", summary.items ?? []);
-
-    return details;
 }
 
 /*
@@ -371,7 +280,6 @@ function renderEntry(entry, myId, isDM, handlers) {
 
     card.dataset.key = entry.key;
     card.classList.toggle("offline", entry.kind === "player" && !entry.online);
-    card.classList.toggle("collapsed", collapsed.has(entry.key));
     card.classList.toggle("current-turn", Boolean(entry.current));
     card.classList.toggle("secret", Boolean(entry.hidden));
 
@@ -435,39 +343,11 @@ function renderEntry(entry, myId, isDM, handlers) {
         header.append(star);
     }
 
-    // DM: fold a player's details away
-    if (isDM && entry.kind === "player" && entry.summary) {
-        const toggle = element("button", "entry-icon-button details-toggle", "▾");
-
-        toggle.title = "Show or hide details";
-        toggle.addEventListener("click", () => {
-            if (collapsed.has(entry.key)) {
-                collapsed.delete(entry.key);
-            } else {
-                collapsed.add(entry.key);
-            }
-
-            card.classList.toggle("collapsed", collapsed.has(entry.key));
-        });
-
-        header.append(toggle);
-    }
-
     card.append(header);
 
-    if (entry.kind === "player") {
-        if (entry.summary) {
-            card.append(healthBar(entry.summary.hp, entry.summary.maxHp, entry.summary.tempHp));
-
-            if (isDM) {
-                card.append(playerDetails(entry.summary));
-            }
-        } else {
-            card.append(element("p", "result-label", "No character sheet yet."));
-        }
-    } else if (isDM && entry.kind === "enemy") {
+    if (isDM && entry.kind === "enemy") {
         card.append(healthControls(entry, handlers));
-    } else if (isDM) {
+    } else if (isDM && entry.kind === "other") {
         if (entry.maxHp) {
             card.append(healthControls(entry, handlers));
         }

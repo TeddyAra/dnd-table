@@ -1,5 +1,4 @@
 import { element } from "../dom.js";
-import { loadMonsters } from "../rules/load.js";
 import { openWindow } from "./windows.js";
 import { renderNote } from "./noteFormat.js";
 
@@ -12,10 +11,15 @@ const YEAR_KEY = "dndTable:map:monsterYear";
 const ABILITIES = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];
 const FRACTIONS = { 0.125: "1/8", 0.25: "1/4", 0.5: "1/2" };
 
+const FILES = {
+    2014: () => import("../data/monsters-2014.json"),
+    2024: () => import("../data/monsters-2024.json")
+};
+
 const lists = {}; // year → promise of the monsters
 
 function monstersOf(year) {
-    lists[year] ??= loadMonsters(year).catch(error => {
+    lists[year] ??= FILES[year]().then(file => file.default).catch(error => {
         lists[year] = undefined;
 
         throw error;
@@ -59,7 +63,15 @@ export function openMonsterPicker(onpick) {
 
     year.value = savedYear();
     bar.append(search, year);
-    content.append(bar, results);
+
+    const credit = element("p", "monster-credit", "From the System Reference Documents 5.1 and 5.2.1 by Wizards of the Coast LLC, ");
+    const license = element("a", "", "CC BY 4.0");
+
+    license.href = "https://creativecommons.org/licenses/by/4.0/legalcode";
+    license.target = "_blank";
+    license.rel = "noopener";
+    credit.append(license, ". Not affiliated with Wizards of the Coast.");
+    content.append(bar, results, credit);
 
     const render = async () => {
         const wanted = year.value;

@@ -31,7 +31,6 @@ import {
 import { DRAW_COLORS, strokeTouches, readStroke } from "./drawings.js";
 import { AREA_SHAPES } from "./areas.js";
 import { renderOverview } from "./overview.js";
-import { SUMMARY_KEY, readSummary } from "../summary.js";
 import { openMonsterPicker, openStatBlock } from "./monsters.js";
 import { History } from "./history.js";
 import { loadTemplates, saveTemplate as saveEnemyTemplate, deleteTemplate, mergeTemplates } from "./enemyTemplates.js";
@@ -204,7 +203,7 @@ function listEntry(key, players, enemies, others, initiative) {
     if (kind === "player") {
         const player = players[id];
 
-        return { ...base, name: player.name, online: player.online, summary: player.summary };
+        return { ...base, name: player.name, online: player.online };
     }
 
     if (kind === "enemy") {
@@ -316,13 +315,6 @@ $("toggleNoteMarkers").addEventListener("click", () => {
 
 setNoteMarkersVisible(storageGet(SHOW_NOTE_MARKERS_KEY) !== "0");
 $("toggleNoteMarkers").classList.toggle("primary", areNoteMarkersVisible());
-
-// Players: your character sheet (in another tab) changed, so tell the DM
-window.addEventListener("storage", event => {
-    if (event.key === SUMMARY_KEY && room && !isDM) {
-        room.updateSummary(readSummary());
-    }
-});
 
 /*
  * =========================================================
@@ -869,7 +861,7 @@ const listHandlers = {
         }
     },
 
-    // Like the character sheet: at full health stays at full health
+    // At full health stays at full health
     maxHealth(key, value) {
         const piece = pieceFor(key);
 
@@ -1786,7 +1778,7 @@ async function importSession(file) {
 
     const game = data.game;
 
-    // Whoever is here now stays (with their own name and character); the rest start offline
+    // Whoever is here now stays (with their own name); the rest start offline
     for (const player of Object.values(game.players)) {
         player.online = false;
     }
@@ -1796,7 +1788,6 @@ async function importSession(file) {
             token: player.token,
             ...game.players[id],
             name: player.name,
-            summary: player.summary,
             online: player.online
         };
     }
@@ -1903,8 +1894,7 @@ function enterRoom(code, isHost) {
     room = new Room({
         code,
         isHost,
-        // The DM has no character; players share theirs
-        me: { id: myId, name, summary: isHost ? null : readSummary() },
+        me: { id: myId, name },
         spawn: spawnPoint,
 
         events: {
