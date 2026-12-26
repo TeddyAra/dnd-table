@@ -76,6 +76,7 @@ function save() {
  */
 let pointerDown = false;
 let waiting = false;
+let postponed = false; // something changed while the button was down
 
 function redraw() {
     if (waiting) {
@@ -88,7 +89,9 @@ function redraw() {
         waiting = false;
 
         if (pointerDown) {
-            return; // pointerup redraws
+            postponed = true;
+
+            return;
         }
 
         for (const listener of [...listeners]) {
@@ -104,9 +107,21 @@ document.addEventListener("pointerdown", () => {
 for (const type of ["pointerup", "pointercancel", "dragend"]) {
     document.addEventListener(type, () => {
         pointerDown = false;
-        redraw();
+
+        // Only if there's something new: a redraw would close a dropdown that was just opened
+        if (postponed) {
+            postponed = false;
+            redraw();
+        }
     }, true);
 }
+
+// Browsers may not report the button going up over an open dropdown's list
+document.addEventListener("change", event => {
+    if (event.target.tagName === "SELECT") {
+        pointerDown = false;
+    }
+}, true);
 
 export function onChange(listener) {
     listeners.add(listener);
