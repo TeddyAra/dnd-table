@@ -1,4 +1,4 @@
-import { ABILITIES, get, list } from "./rules.js";
+import { ABILITIES, CUSTOM, findRule, get, list } from "./rules.js";
 import { choicesOf, picksOf, skillsOf, featsOf, traitsOf, featuresOf, totalLevel, subclassLevel, ASI } from "./choices.js";
 import { resourcesOf } from "./resources.js";
 
@@ -272,7 +272,7 @@ function casterOf(character, classData, { mods, pb, picked }) {
 
     for (const row of subclass?.spells ?? []) {
         if (row.level <= entry.level && (!row.option || picked.has(row.option))) {
-            row.spells.forEach(key => get("spells", `${rule.year}:${key}`) && always.add(`${rule.year}:${key}`));
+            row.spells.map(key => findRule("spells", rule.year, key)).filter(Boolean).forEach(spell => always.add(spell.ref));
         }
     }
 
@@ -579,6 +579,9 @@ export function sheetOf(character) {
         speed = 0;
     }
 
+    // Whatever slows your walking slows flying too
+    const fly = species?.fly && speed > 0 ? Math.max(0, species.fly - Math.max(0, species.speed - speed)) : 0;
+
     const alert = feats.some(({ feat }) => feat.key === "alert");
     const initiative = mods.dex + checkBonus + (alert ? pb : untrained("dex"));
 
@@ -617,6 +620,7 @@ export function sheetOf(character) {
         maxHp, averageHp, hitDice,
         hp: Math.min(maxHp, Math.max(0, character.hp ?? maxHp)),
         speed: Math.max(0, speed),
+        fly,
         initiative,
         casters,
         ...spellSlots(classes),
@@ -624,7 +628,11 @@ export function sheetOf(character) {
         attacks: attacksOf(character, { mods, pb, classes, hasStyle, weaponTrained, masteries, features, ...armorData }),
         extraDamage: extraDamage(classes, character),
         attacksPerAction: attacksPerAction(classes, features),
-        resources: resourcesOf({ edition: character.edition, classes, traits, feats, level, pb, mods, year: species?.year }),
+        resources: resourcesOf({ edition: character.edition, classes, traits, feats, level, pb, mods, year: species?.year, limited: [
+            ...featureList.map(({ feature, rule }) => ({ ...feature, source: rule.name })),
+            ...traits.map(trait => ({ ...trait, name: trait.freeCast ? `${trait.name} (free)` : trait.name, key: `trait:${trait.key}`, source: species.name })),
+            ...feats.map(({ feat }) => ({ ...feat, key: `feat:${feat.key}`, source: "Feat" }))
+        ] }),
         senses, languages: [...languages], tools: [...tools],
         armorTraining: [...trained], weaponTraining: [...weapons],
         gear: character.items.map(item => ({ item, rule: itemRule(item), name: itemName(item), active: isActive(item) })),
@@ -657,7 +665,7 @@ function speciesSpells(character, traits, choices, mods, pb) {
     };
 
     for (const trait of traits) {
-        trait.spells.forEach(key => add(`${species.year}:${key}`, species.name, best, `trait:${trait.key}`));
+        trait.spells.forEach(key => add(findRule("spells", species.year === CUSTOM ? character.edition : species.year, key)?.ref, species.name, best, `trait:${trait.key}`));
 
         if (trait.key === "infernal-legacy") {
             const level = totalLevel(character);

@@ -1,4 +1,4 @@
-import { ABILITIES, ABILITY_NAMES, get, list, yearsOf } from "./rules.js";
+import { ABILITIES, ABILITY_NAMES, CUSTOM, findRule, get, list, yearsOf } from "./rules.js";
 
 /*
  * What a character still has to choose (and has chosen): skills, fighting styles,
@@ -34,7 +34,7 @@ export const totalLevel = character => character.classes.reduce((sum, entry) => 
 
 /* The level a class gets its subclass at. */
 export function subclassLevel(rule) {
-    return rule.year === "2024" ? 3 : Math.min(3, ...rule.subclasses.flatMap(subclass => subclass.features.map(feature => feature.level)));
+    return rule.year === "2024" ? 3 : Math.min(3, ...rule.subclasses.filter(subclass => !subclass.custom).flatMap(subclass => subclass.features.map(feature => feature.level)));
 }
 
 /* The picks that (still) count, at most as many as allowed. */
@@ -116,6 +116,10 @@ function featChoices(character, ref, id, source, note = "") {
         ];
     }
 
+    if (feat.boost) {
+        return feat.boost.length ? [{ id: `${id}:boost`, source: from, name: "Ability score", pick: 1, kind: "boost", max: feat.type === "epic-boon" ? 30 : 20, options: boostOptions(feat.boost) }] : [];
+    }
+
     const boost = /Ability Score Increase\.\*\*/.test(feat.desc);
 
     if (boost) {
@@ -152,12 +156,12 @@ function withFeat(character, choice) {
  * =========================================================
  */
 
-/* 2024: the background gives ability scores. 2014: the race does, unless it's a 2024 species (which has none). */
+/* 2024: the background gives ability scores. 2014: the race does, unless it has none (2024 and some custom species). */
 function abilityChoices(character) {
     const species = get("species", character.species);
     const background = get("backgrounds", character.background);
 
-    if (character.edition === "2024" ? background : species && species.year === "2024") {
+    if (character.edition === "2024" ? background : species && (species.year === "2024" || (species.year === CUSTOM && !species.bonuses))) {
         const abilities = character.edition === "2024" && background.abilities ? background.abilities : ABILITIES;
 
         return [{
@@ -231,7 +235,7 @@ function backgroundChoices(character) {
         : { id: `background:${background.key}:${index}`, source: background.name, name: "Tools", pick: choice.pick, kind: "tool", options: named(choice.tools) });
 
     if (background.feat) {
-        choices.push(...featChoices(character, `${background.year}:${background.feat}`, `background:${background.key}:feat`, background.name, background.featNote));
+        choices.push(...featChoices(character, findRule("feats", background.year, background.feat)?.ref, `background:${background.key}:feat`, background.name, background.featNote));
     } else if (character.edition === "2024") {
         // A legacy background: 2024 characters get an origin feat with it
         choices.push(...withFeat(character, { id: `background:${background.key}:origin`, source: background.name, name: "Origin feat", pick: 1, kind: "feat", options: featOptions(character, ["origin"], 1) }));
@@ -402,7 +406,7 @@ export function featsOf(character, choices = choicesOf(character)) {
     const refs = choices.filter(choice => choice.kind === "feat").flatMap(choice => picksOf(character, choice).map(value => [value, choice.source]));
 
     if (background?.feat) {
-        refs.unshift([`${background.year}:${background.feat}`, background.name]);
+        refs.unshift([findRule("feats", background.year, background.feat)?.ref, background.name]);
     }
 
     return refs.map(([ref, source]) => ({ feat: get("feats", ref), source })).filter(entry => entry.feat);

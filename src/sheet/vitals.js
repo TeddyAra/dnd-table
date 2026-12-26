@@ -292,7 +292,8 @@ function render() {
 
     $("acDisplay").textContent = sheet.ac;
     $("initiativeDisplay").textContent = signed(sheet.initiative);
-    $("speedDisplay").textContent = `${sheet.speed} ft.`;
+    $("speedDisplay").textContent = `${sheet.speed} ft.${sheet.fly ? " ✦" : ""}`;
+    $("speedButton").title = sheet.fly ? `Flying ${sheet.fly} ft.` : "";
     $("proficiencyDisplay").textContent = signed(sheet.pb);
     $("inspirationButton").classList.toggle("active", character.inspiration);
     $("inspirationButton").setAttribute("aria-pressed", String(character.inspiration));
@@ -332,7 +333,7 @@ export function startVitals() {
 
     $("speedButton").addEventListener("click", () => showRoll({
         title: "Speed", total: `${store.sheet.speed} ft.`,
-        rows: [[SPECIES_WORD[store.character.edition], store.sheet.species?.name ?? "Not chosen"], ...store.sheet.senses.map(sense => ["Senses", sense])]
+        rows: [[SPECIES_WORD[store.character.edition], store.sheet.species?.name ?? "Not chosen"], ...(store.sheet.fly ? [["Flying", `${store.sheet.fly} ft.`]] : []), ...store.sheet.senses.map(sense => ["Senses", sense])]
     }));
 
     for (const button of document.querySelectorAll("#rollMode button")) {

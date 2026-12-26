@@ -43,3 +43,7 @@ The data was put together from [5e-database](https://github.com/5e-bits/5e-datab
 [Open5e](https://open5e.com).
 
 This site is not affiliated with, endorsed or sponsored by Wizards of the Coast.
+
+## Custom content
+
+Players can make their own species, subclasses, backgrounds and feats (Characters → Custom content). They are saved in the browser and shared as an exported file, never published with the site.

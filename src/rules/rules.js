@@ -7,6 +7,8 @@
 
 export const YEARS = ["2024", "2014"];
 
+export const CUSTOM = "custom";
+
 export const ABILITIES = ["str", "dex", "con", "int", "wis", "cha"];
 
 export const ABILITY_NAMES = {
@@ -88,6 +90,33 @@ export function get(kind, ref) {
     return lookups[year]?.[kind]?.get(key) ?? null;
 }
 
+/* The same rule by key only: this year's version, or else whichever there is. */
+export function findRule(kind, year, key) {
+    return [year, ...YEARS, CUSTOM].map(other => get(kind, `${other}:${key}`)).find(Boolean) ?? null;
+}
+
+/*
+ * The players' own content (see custom.js): { species, backgrounds, feats, subclasses }.
+ * Subclasses join their class in both editions.
+ */
+export function setCustomRules({ subclasses, ...kinds }) {
+    rules[CUSTOM] = kinds;
+    lookups[CUSTOM] = {};
+
+    for (const [kind, entries] of Object.entries(kinds)) {
+        for (const rule of entries) {
+            rule.ref = `${CUSTOM}:${rule.key}`;
+            rule.year = CUSTOM;
+        }
+
+        lookups[CUSTOM][kind] = new Map(entries.map(rule => [rule.key, rule]));
+    }
+
+    for (const entry of list("classes", YEARS)) {
+        entry.subclasses = [...entry.subclasses.filter(subclass => !subclass.custom), ...subclasses.filter(subclass => subclass.classKey === entry.key)];
+    }
+}
+
 /* Everything of a kind, in the order of the years given. */
 export function list(kind, years) {
     return [].concat(years).flatMap(year => rules[year]?.[kind] ?? []);
@@ -95,5 +124,5 @@ export function list(kind, years) {
 
 /* The years a character's options come from: their own first. */
 export function yearsOf(character) {
-    return character.otherRules ? [character.edition, ...YEARS.filter(year => year !== character.edition)] : [character.edition];
+    return [character.edition, ...(character.otherRules ? YEARS.filter(year => year !== character.edition) : []), CUSTOM];
 }

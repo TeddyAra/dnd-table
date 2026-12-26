@@ -1285,3 +1285,87 @@ h3 + .table-row {
         min-width: 0;
     }
 }
+
+/* =========================================================
+   CUSTOM CONTENT (see customEditor.js)
+   ========================================================= */
+
+.small-button {
+    justify-self: start;
+    align-self: flex-start;
+
+    padding: 6px 12px;
+
+    font-size: 13.5px;
+}
+
+.custom-list {
+    display: grid;
+    gap: 10px;
+}
+
+.custom-list h3 {
+    margin: 0;
+
+    font-family: var(--font-label);
+    font-size: 16px;
+    text-transform: uppercase;
+}
+
+.custom-list > p {
+    margin: 0;
+}
+
+.custom-list > button {
+    justify-self: start;
+
+    padding: 8px 14px;
+}
+
+.custom-text {
+    min-height: 74px;
+
+    resize: vertical;
+}
+
+.part-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 12px;
+}
+
+.part-uses {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.part-uses select {
+    width: auto;
+}
+
+.level-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.level-field input {
+    width: 70px;
+}
+
+.field small {
+    display: block;
+
+    margin-top: 5px;
+}
+
+/* Choices under the feature they belong to */
+.disclosure > .choice {
+    margin: 2px 4px 10px;
+}
+
+.disclosure > .small-button {
+    margin: 0 4px 10px;
+}

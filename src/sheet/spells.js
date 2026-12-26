@@ -247,7 +247,7 @@ function toggleSpell(key, field, spell) {
     });
 }
 
-function openManager(key) {
+export function openManager(key) {
     let search = "";
     let level = null;   // null: all
     let mine = false;

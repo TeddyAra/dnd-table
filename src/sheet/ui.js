@@ -1,5 +1,6 @@
 import { renderNote } from "../map/noteFormat.js";
 import { onChange } from "../store.js";
+import { CUSTOM } from "../rules/rules.js";
 
 /*
  * Small helpers for building the page. h("button", { class: "primary", onclick }, "Roll")
@@ -53,12 +54,21 @@ export const tag = (text, title = null, kind = "") => h("span", { class: `tag ${
 
 export const legacyTag = (rule, edition) => rule.year !== edition && (rule.year === "2014"
     ? tag("Legacy", "From the 2014 rules")
-    : tag("2024", "From the 2024 rules"));
+    : rule.year === CUSTOM ? tag("Custom", "Made by you or your group") : tag("2024", "From the 2024 rules"));
+
+/* The same as text, for lists: " (Legacy)" */
+export const yearNote = (year, edition) => year === edition ? "" : { 2014: " (Legacy)", 2024: " (2024)", [CUSTOM]: " (Custom)" }[year];
 
 /* A row that opens to show more. The open ones are remembered by key, so a redraw keeps them open. */
 const opened = new Set();
+const closed = new Set();
 
-export function disclosure(key, summary, content, className = "") {
+/* open: starts open, until the player closes it */
+export function disclosure(key, summary, content, { className = "", open = false } = {}) {
+    if (open && !closed.has(key)) {
+        opened.add(key);
+    }
+
     const details = h("details", { class: `disclosure ${className}`.trim(), open: opened.has(key) }, h("summary", {}, summary));
     let filled = false;
 
@@ -72,7 +82,12 @@ export function disclosure(key, summary, content, className = "") {
     fill();
 
     details.addEventListener("toggle", () => {
-        details.open ? opened.add(key) : opened.delete(key);
+        // A redraw takes elements away before they report anything: only the player's own clicks count
+        if (details.isConnected) {
+            details.open ? opened.add(key) : opened.delete(key);
+            details.open ? closed.delete(key) : closed.add(key);
+        }
+
         fill();
     });
 
@@ -130,9 +145,9 @@ const popups = [];
 /*
  * Opens a window over the page. render(close) returns what's in it, and is called
  * again whenever the character changes. A popup with the same id replaces the
- * open one. Escape, the backdrop and a "Close" button close it.
+ * open one. Escape, the backdrop and a "Close" button close it, unless beforeclose() says no.
  */
-export function openPopup({ id = null, title, className = "", render, onclose = null }) {
+export function openPopup({ id = null, title, className = "", render, onclose = null, beforeclose = null }) {
     popups.find(popup => id && popup.id === id)?.close();
 
     const opener = document.activeElement;
@@ -150,7 +165,7 @@ export function openPopup({ id = null, title, className = "", render, onclose = 
         close: () => {
             const index = popups.indexOf(popup);
 
-            if (index < 0) {
+            if (index < 0 || beforeclose?.() === false) {
                 return;
             }
 

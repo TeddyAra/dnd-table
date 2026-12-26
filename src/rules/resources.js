@@ -132,6 +132,10 @@ const TRAITS = {
 function traitResource(trait, s) {
     let found = TRAITS[trait.key]?.(s);
 
+    if (trait.uses) {
+        return null; // custom: listed by its own uses
+    }
+
     if (/^draconic-breath-weapon-/.test(trait.key)) {
         found = { name: trait.name, max: s.pb, reset: "long", dice: `${s.level >= 17 ? 4 : s.level >= 11 ? 3 : s.level >= 5 ? 2 : 1}d10`, note: `DC ${8 + s.pb + s.mods.con}` };
     } else if (/^giant-ancestry-/.test(trait.key)) {
@@ -145,7 +149,7 @@ function traitResource(trait, s) {
     return found && s.level >= (found.from ?? 1) ? { ...found, key: `trait:${trait.key}`, source: "Species" } : null;
 }
 
-export function resourcesOf({ edition, classes, traits, feats, level, pb, mods, year }) {
+export function resourcesOf({ edition, classes, traits, feats, level, pb, mods, year, limited }) {
     const table = edition === "2024" ? CLASS_2024 : CLASS_2014;
 
     return [
@@ -159,6 +163,11 @@ export function resourcesOf({ edition, classes, traits, feats, level, pb, mods, 
         ...traits.map(trait => traitResource(trait, { level, pb, mods, year })).filter(Boolean),
         ...feats.filter(({ feat }) => feat.key === "magic-initiate").map(({ source }) => (
             { key: `feat:magic-initiate:Magic Initiate (${source})`, name: "Magic Initiate spell (free)", max: 1, reset: "long", source }
+        )),
+
+        // Custom features, traits and feats say themselves how often they can be used
+        ...limited.filter(entry => entry.uses).map(({ key, name, source, uses }) => (
+            { key, name, source, max: uses.count === "pb" ? pb : uses.count, reset: uses.reset }
         ))
     ];
 }

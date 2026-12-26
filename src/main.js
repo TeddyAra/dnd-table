@@ -1,6 +1,7 @@
 import { $ } from "./dom.js";
 import { ABILITY_NAMES } from "./rules/rules.js";
 import { loadRules } from "./rules/load.js";
+import { startCustom } from "./customStore.js";
 import { store, startStore, onChange, update } from "./store.js";
 import { h, replaceContent, signed, tag } from "./sheet/ui.js";
 import { rollD20 } from "./sheet/rolls.js";
@@ -8,7 +9,7 @@ import { startVitals } from "./sheet/vitals.js";
 import { renderActions, renderFeatures } from "./sheet/actions.js";
 import { renderSpells, hasSpells } from "./sheet/spells.js";
 import { renderInventory } from "./sheet/inventory.js";
-import { openBuilder, openCharacters } from "./sheet/builder.js";
+import { openBuilder, openCharacters, tabOf } from "./sheet/builder.js";
 import "./dicePanel.js";
 import "./diceSettings.js";
 import "./overlays.js";
@@ -65,7 +66,7 @@ function header() {
             h("h1", {}, character.name || "New character"),
             h("div", { class: "result-label" }, [sheet.lineage?.name ?? sheet.species?.name, sheet.summary, sheet.background?.name].filter(Boolean).join(" · "), " ", tag(character.edition === "2014" ? "Legacy (2014)" : "2024", "The rules this character uses"))),
         h("div", { class: "header-buttons" },
-            sheet.open.length > 0 && h("button", { class: "primary", onclick: () => openBuilder("choices") }, `${sheet.open.length} ${sheet.open.length === 1 ? "choice" : "choices"} to make`),
+            sheet.open.length > 0 && h("button", { class: "primary", onclick: () => openBuilder(tabOf(sheet.open[0])) }, `${sheet.open.length} ${sheet.open.length === 1 ? "choice" : "choices"} to make`),
             h("button", { onclick: () => openBuilder() }, "Edit character"),
             h("button", { onclick: openCharacters }, "Characters")),
         store.saveFailed && h("p", { class: "warning" }, "This browser isn't saving your character. Export it from Characters to keep it."));
@@ -125,6 +126,7 @@ $("inventoryButton").addEventListener("click", () => openTab("inventory"));
 $("mapButton").addEventListener("click", () => window.open("./map.html", "dnd-table-map"));
 
 loadRules().then(() => {
+    startCustom();
     startStore();
     onChange(render);
     startVitals();
