@@ -1,6 +1,8 @@
+import { readSize } from "./sizes.js";
+
 /*
- * The DM's enemy templates: a name and max HP to place enemies with, saved in
- * this browser (for every room). [{ id, name, maxHp, monster (its stat block, if it has one) }]
+ * The DM's enemy templates: a name, size and max HP to place enemies with, saved in
+ * this browser (for every room). [{ id, name, maxHp, size, monster (its stat block, if it has one) }]
  */
 
 const TEMPLATES_KEY = "dndTable:map:enemyTemplates";
@@ -26,12 +28,12 @@ function storeTemplates(templates) {
 }
 
 /* Adds a template, or updates the one with the same name. Returns it. */
-export function saveTemplate({ name, maxHp, monster }) {
+export function saveTemplate({ name, maxHp, size, monster }) {
     const templates = loadTemplates();
     const existing = templates.find(template => template.name.toLowerCase() === name.toLowerCase());
     const template = existing ?? { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}` };
 
-    Object.assign(template, { name: name.slice(0, 30), maxHp: Math.max(1, Math.round(maxHp)), ...(typeof monster === "string" ? { monster } : {}) });
+    Object.assign(template, { name: name.slice(0, 30), maxHp: Math.max(1, Math.round(maxHp)), ...(size ? { size: readSize(size) } : {}), ...(typeof monster === "string" ? { monster } : {}) });
 
     if (!existing) {
         templates.push(template);

@@ -523,8 +523,9 @@ body.is-dm .player-only {
 .token {
     position: absolute;
 
-    width: 92px;
-    height: 92px;
+    /* --squares: how wide the creature is (see sizes.js) */
+    width: max(56px, 128px * var(--squares, 1) - 36px);
+    height: max(56px, 128px * var(--squares, 1) - 36px);
 
     display: grid;
     place-items: center;
@@ -561,6 +562,19 @@ body.is-dm .player-only {
     --token-color: #8f2231;
 
     border-color: #1c0b0f;
+}
+
+/* Big creatures go under the smaller ones, so those can always be seen and grabbed */
+.token[data-size="large"]:not(.dragging) {
+    z-index: -1;
+}
+
+.token[data-size="huge"]:not(.dragging) {
+    z-index: -2;
+}
+
+.token[data-size="gargantuan"]:not(.dragging) {
+    z-index: -3;
 }
 
 /* Allies are green; events are amber, with a "!" instead of a figure */
@@ -1380,12 +1394,6 @@ body.panel-open #playersPanel {
     font-size: 12px;
 }
 
-.loose-letters {
-    align-self: center;
-
-    font-size: 12px;
-}
-
 /* =========================================================
    LOBBY
    ========================================================= */
@@ -1912,6 +1920,14 @@ button.note-link:hover {
 /* =========================================================
    MONSTERS (see monsters.js)
    ========================================================= */
+
+.enemy-hp-controls .size-label {
+    grid-column: 1 / -1;
+}
+
+.enemy-hp-controls .size-label .modal-input {
+    width: auto;
+}
 
 #monstersButton {
     padding: 6px 12px;

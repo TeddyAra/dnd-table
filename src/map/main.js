@@ -14,6 +14,8 @@ import {
     setAreaStyle,
     showBoard,
     viewCenter,
+    snapPiece,
+    freeSpot,
     clearMap,
     renderEnemies,
     renderOthers,
@@ -31,7 +33,8 @@ import {
 import { DRAW_COLORS, strokeTouches, readStroke } from "./drawings.js";
 import { AREA_SHAPES } from "./areas.js";
 import { renderOverview } from "./overview.js";
-import { openMonsterPicker, openStatBlock } from "./monsters.js";
+import { readSize, squaresOf } from "./sizes.js";
+import { openMonsterPicker, openStatBlock, monsterSize } from "./monsters.js";
 import { History } from "./history.js";
 import { loadTemplates, saveTemplate as saveEnemyTemplate, deleteTemplate, mergeTemplates } from "./enemyTemplates.js";
 import { openScenesWindow, refreshScenesWindow } from "./scenes.js";
@@ -209,7 +212,7 @@ function listEntry(key, players, enemies, others, initiative) {
     if (kind === "enemy") {
         const enemy = enemies[id];
 
-        return { ...base, name: enemyName(enemy), hp: enemy.hp, maxHp: enemy.maxHp, monster: enemy.monster };
+        return { ...base, name: enemyName(enemy), hp: enemy.hp, maxHp: enemy.maxHp, size: readSize(enemy.size), monster: enemy.monster };
     }
 
     const other = others[id];
@@ -609,7 +612,7 @@ function visibleEnemies() {
 
     return Object.fromEntries(
         Object.entries(enemies)
-            .map(([id, enemy]) => [id, { x: enemy.x, y: enemy.y, number: enemy.number, name: enemyName(enemy) }])
+            .map(([id, enemy]) => [id, { x: enemy.x, y: enemy.y, number: enemy.number, name: enemyName(enemy), size: readSize(enemy.size) }])
     );
 }
 
@@ -877,6 +880,16 @@ const listHandlers = {
         }
     },
 
+    resize(id, size) {
+        const enemy = room.game.enemies[id];
+
+        if (enemy) {
+            checkpoint();
+            setEnemySize(enemy, size);
+            piecesChanged();
+        }
+    },
+
     statBlock: openStatBlock,
 
     // The star: saves an enemy as a template, or (filled in) forgets that template
@@ -898,7 +911,7 @@ const listHandlers = {
             return;
         }
 
-        const template = saveEnemyTemplate({ name: templateName(enemy), maxHp: enemy.maxHp, monster: enemy.monster });
+        const template = saveEnemyTemplate({ name: templateName(enemy), maxHp: enemy.maxHp, size: readSize(enemy.size), monster: enemy.monster });
 
         enemyTemplateId = template.id;
         storageSet(ENEMY_TEMPLATE_KEY, template.id);
@@ -1127,21 +1140,66 @@ $("deleteTemplate").addEventListener("click", () => {
 
 renderTemplateOptions();
 
-// A monster becomes a template, so the next one is quick to place again
-$("monstersButton").addEventListener("click", () => openMonsterPicker(({ ref, name, hp }) => {
-    const template = saveEnemyTemplate({ name, maxHp: hp, monster: ref });
+// Puts a monster on the board. It becomes a template too, so more are quick to place with the Enemy tool.
+$("monstersButton").addEventListener("click", () => openMonsterPicker(({ ref, name, hp, size }) => {
+    if (!room || !isDM) {
+        return;
+    }
+
+    const template = saveEnemyTemplate({ name, maxHp: hp, size, monster: ref });
 
     enemyTemplateId = template.id;
     storageSet(ENEMY_TEMPLATE_KEY, template.id);
     renderTemplateOptions();
-    flashHint(`Click a square to place ${template.name}`);
 
-    if (room && isDM) {
-        renderList();
-    }
+    const spot = freeSpot(squaresOf(size));
+
+    enemyPlaced(spot.x, spot.y);
+
+    // Ready to drag it to where it belongs
+    selectTool(null);
+    flashHint(`Placed ${template.name} · Drag it where you want it`);
 }));
 
-function enemyPlaced(x, y) {
+/* Keeps the top left corner in place, so it stays lined up with the grid. */
+function setEnemySize(enemy, size) {
+    const shift = (squaresOf(size) - squaresOf(enemy.size)) * room.game.gridSize / 2;
+
+    enemy.size = size;
+    enemy.x += shift;
+    enemy.y += shift;
+}
+
+/* Monsters placed or saved before there were sizes get the one from their stat block. */
+async function addMissingSizes() {
+    const game = room.game;
+    const enemies = Object.values(game.enemies).filter(enemy => enemy.monster && !enemy.size);
+    const templates = loadTemplates().filter(template => template.monster && !template.size);
+    const sizes = new Map();
+
+    for (const { monster } of [...enemies, ...templates]) {
+        if (!sizes.has(monster)) {
+            sizes.set(monster, await monsterSize(monster));
+        }
+    }
+
+    for (const template of templates) {
+        if (sizes.get(template.monster)) {
+            saveEnemyTemplate({ ...template, size: sizes.get(template.monster) });
+        }
+    }
+
+    // Only what's still on the board being shown
+    const found = enemies.filter(enemy => sizes.get(enemy.monster) && !enemy.size && room && Object.values(room.game.enemies).includes(enemy));
+
+    found.forEach(enemy => setEnemySize(enemy, sizes.get(enemy.monster)));
+
+    if (found.length) {
+        piecesChanged();
+    }
+}
+
+function enemyPlaced(pointX, pointY) {
     if (!room) {
         return;
     }
@@ -1149,7 +1207,9 @@ function enemyPlaced(x, y) {
     const enemies = room.game.enemies;
     const number = Math.max(0, ...Object.values(enemies).map(enemy => enemy.number)) + 1;
     const template = loadTemplates().find(other => other.id === enemyTemplateId);
-    const enemy = { x, y, number, name: `Enemy ${number}`, hp: DEFAULT_ENEMY_HP, maxHp: DEFAULT_ENEMY_HP };
+    const size = readSize(template?.size);
+    const { x, y } = snapPiece(pointX, pointY, squaresOf(size));
+    const enemy = { x, y, number, name: `Enemy ${number}`, size, hp: DEFAULT_ENEMY_HP, maxHp: DEFAULT_ENEMY_HP };
 
     // From a template: "Goblin 1", "Goblin 2"... after the highest Goblin already there
     if (template) {
@@ -1671,6 +1731,7 @@ function startBoard(name) {
     setLibraryAvailable(true);
     selectTool(null);
     refreshScenesWindow();
+    addMissingSizes();
 }
 
 /* DM: everyone gets the board that's now being shown. */

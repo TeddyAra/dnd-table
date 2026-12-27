@@ -1,5 +1,6 @@
 import { $, element } from "../dom.js";
 import { tokenColor } from "./mapView.js";
+import { SIZES } from "./sizes.js";
 
 /*
  * The initiative list: players, enemies, and allies and events ("others") in
@@ -12,7 +13,7 @@ import { tokenColor } from "./mapView.js";
  *
  * entry: { key, kind: "player" | "enemy" | "other", id, name, initiative, current (DM),
  *          player: online
- *          enemy (DM only): hp, maxHp, saved (as a template), monster (its stat block)
+ *          enemy (DM only): hp, maxHp, size, saved (as a template), monster (its stat block)
  *          other: type ("ally" | "event"); DM only: hp, maxHp (null: no health), hasToken, hidden }
  */
 
@@ -104,6 +105,25 @@ function healthControls(entry, handlers) {
 
     maxLabel.append(max);
     controls.append(amount, damage, heal, maxLabel);
+
+    if (entry.kind === "enemy") {
+        const sizeLabel = element("label", "result-label size-label", "Size");
+        const size = element("select", "modal-input");
+
+        size.title = "How big its token is";
+        size.append(...Object.keys(SIZES).map(name => {
+            const option = element("option", "", name.charAt(0).toUpperCase() + name.slice(1));
+
+            option.value = name;
+
+            return option;
+        }));
+        size.value = entry.size;
+        size.addEventListener("change", () => handlers.resize(entry.id, size.value));
+        sizeLabel.append(size);
+        controls.append(sizeLabel);
+    }
+
     wrapper.append(healthBar(entry.hp, entry.maxHp), controls);
 
     return wrapper;
@@ -372,7 +392,7 @@ let pendingRender = null;
 
 /*
  * handlers: { select(key), reorder(key, targetKey, after), setInitiative(key, value),
- *             rename(key, name), health(key, change), maxHealth(key, value), toggleTemplate(enemyId), statBlock(monster),
+ *             rename(key, name), health(key, change), maxHealth(key, value), resize(enemyId, size), toggleTemplate(enemyId), statBlock(monster),
  *             toggleToken(otherId), toggleHidden(otherId), removeOther(otherId) }
  */
 export function renderOverview(entries, myId, isDM, handlers) {

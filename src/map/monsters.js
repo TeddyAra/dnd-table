@@ -1,5 +1,6 @@
 import { element } from "../dom.js";
 import { openWindow } from "./windows.js";
+import { sizeFromKind } from "./sizes.js";
 import { renderNote } from "./noteFormat.js";
 
 /*
@@ -40,7 +41,7 @@ function savedYear() {
 }
 
 /*
- * The search window. onpick({ ref, name, hp }) when the DM wants to place one.
+ * The search window. onpick({ ref, name, hp, size }) when the DM wants to place one.
  */
 export function openMonsterPicker(onpick) {
     const content = element("div", "monster-picker");
@@ -101,8 +102,8 @@ export function openMonsterPicker(onpick) {
             name.title = "Read its stat block";
             name.append(element("small", "", `CR ${challenge(monster.cr)} · AC ${monster.ac} · ${monster.hp} HP`));
             name.addEventListener("click", () => openStatBlock(`${wanted}:${monster.key}`));
-            place.title = "Then click squares on the map to put it there";
-            place.addEventListener("click", () => onpick({ ref: `${wanted}:${monster.key}`, name: monster.name, hp: monster.hp }));
+            place.title = "Put it on the board";
+            place.addEventListener("click", () => onpick({ ref: `${wanted}:${monster.key}`, name: monster.name, hp: monster.hp, size: sizeFromKind(monster.kind) }));
             row.append(name, place);
 
             return row;
@@ -127,6 +128,19 @@ export function openMonsterPicker(onpick) {
     openWindow({ id: "monsters", title: "Monsters", content, width: 380, height: 520, remember: true });
     render();
     search.focus();
+}
+
+/* The size of a monster ("large"), or null if it can't be looked up. */
+export async function monsterSize(ref) {
+    const [year, key] = ref.split(":");
+
+    try {
+        const monster = (await monstersOf(year)).find(other => other.key === key);
+
+        return monster ? sizeFromKind(monster.kind) : null;
+    } catch {
+        return null;
+    }
 }
 
 function statBlock(monster) {

@@ -1,6 +1,7 @@
 import { $, clamp, element } from "../dom.js";
 import { pathData, simplify } from "./drawings.js";
 import { areaFromDrag, areaPath, areaLabel } from "./areas.js";
+import { SIZES, readSize, squaresOf } from "./sizes.js";
 import personIcon from "../../imgs/person.png";
 import enemyIcon from "../../imgs/enemy.png";
 
@@ -70,7 +71,7 @@ const strokes = new Map(); // stroke id → <path>
 let callbacks = {
     tokenMoved() {},     // (id, x, y)                player token dragged
     enemyMoved() {},     // (id, x, y, done)          DM dragged an enemy
-    enemyPlaced() {},    // (x, y)                    DM clicked with the enemy tool
+    enemyPlaced() {},    // (x, y)                    DM clicked with the enemy tool (the exact spot)
     enemyRemoved() {},   // (id)                      DM clicked an enemy's ×
     allyPlaced() {},     // (x, y)                    DM clicked with the ally tool
     otherMoved() {},     // (id, x, y, done)          DM dragged an ally's or event's token
@@ -194,6 +195,60 @@ function snapToGrid(value) {
     return Math.floor(value / gridSize) * gridSize + gridSize / 2;
 }
 
+/*
+ * Where the middle of a piece this many squares wide goes to line up with the
+ * grid: the middle of a square, or a corner if it's an even number wide.
+ */
+export function snapPiece(x, y, squares = 1) {
+    const snap = value => squares % 2 ? snapToGrid(value) : Math.round(value / gridSize) * gridSize;
+
+    return { x: snap(x), y: snap(y) };
+}
+
+const tokenSquares = token => squaresOf(token.dataset.size);
+
+/*
+ * A free place for a piece this many squares wide, as close to the middle of the
+ * screen as possible, and in sight (not under a window) if there's room.
+ */
+export function freeSpot(squares) {
+    const SEARCH = 12; // squares in each direction
+    const middle = viewCenter();
+    const center = snapPiece(middle.x, middle.y, squares);
+    const half = squares * gridSize / 2;
+    const spots = [];
+
+    for (let row = -SEARCH; row <= SEARCH; row++) {
+        for (let column = -SEARCH; column <= SEARCH; column++) {
+            spots.push({ x: center.x + column * gridSize, y: center.y + row * gridSize });
+        }
+    }
+
+    const distance = spot => Math.hypot(spot.x - middle.x, spot.y - middle.y);
+
+    const isFree = spot => [...tokens.values()].every(token => {
+        const reach = half + tokenSquares(token) * gridSize / 2 - 1;
+
+        return Math.abs(Number(token.dataset.x) - spot.x) >= reach || Math.abs(Number(token.dataset.y) - spot.y) >= reach;
+    });
+
+    const area = viewport.getBoundingClientRect();
+    const covers = [...document.querySelectorAll(".floating-window, #toolRail, #roomBar, #viewBar")].map(node => node.getBoundingClientRect());
+
+    const isInSight = spot => {
+        const left = area.left + view.x + (spot.x - half) * view.scale;
+        const top = area.top + view.y + (spot.y - half) * view.scale;
+        const size = half * 2 * view.scale;
+
+        return left >= area.left && top >= area.top && left + size <= area.right && top + size <= area.bottom
+            && covers.every(cover => left >= cover.right || left + size <= cover.left || top >= cover.bottom || top + size <= cover.top);
+    };
+
+    const free = spots.filter(isFree).sort((a, b) => distance(a) - distance(b));
+
+    return free.find(isInSight) ?? free[0] ?? center;
+}
+
 function cellAt(point) {
     return { x: Math.floor(point.x / gridSize), y: Math.floor(point.y / gridSize) };
 }
@@ -293,7 +348,7 @@ function startTool(event) {
         }
 
         case "enemy":
-            callbacks.enemyPlaced(snapToGrid(point.x), snapToGrid(point.y));
+            callbacks.enemyPlaced(point.x, point.y);
             gesture = null;
             break;
 
@@ -524,8 +579,7 @@ viewport.addEventListener("pointermove", event => {
             let y = position.y - gesture.offsetY;
 
             if (event.shiftKey) {
-                x = snapToGrid(x);
-                y = snapToGrid(y);
+                ({ x, y } = snapPiece(x, y, tokenSquares(gesture.element)));
             }
 
             placeToken(gesture.element, x, y);
@@ -549,7 +603,9 @@ function endTokenDrag(snap) {
     const token = gesture.element;
 
     if (snap) {
-        placeToken(token, snapToGrid(Number(token.dataset.x)), snapToGrid(Number(token.dataset.y)));
+        const { x, y } = snapPiece(Number(token.dataset.x), Number(token.dataset.y), tokenSquares(token));
+
+        placeToken(token, x, y);
     }
 
     token.classList.remove("dragging");
@@ -1028,13 +1084,15 @@ export function moveToken(id, x, y) {
     }
 }
 
-/* enemies: { [id]: { x, y, number, name } }. The DM also gets a × to remove each one. */
+/* enemies: { [id]: { x, y, number, name, size } }. The DM also gets a × to remove each one. */
 export function renderEnemies(enemies) {
     syncTokens("enemy", enemies, (token, enemy) => {
         const name = enemy.name || `Enemy ${enemy.number}`;
 
         token.querySelector(".token-name").textContent = name;
         token.title = name;
+        token.dataset.size = readSize(enemy.size);
+        token.style.setProperty("--squares", SIZES[token.dataset.size]);
 
         if (canEditEnemies) {
             const remove = token.querySelector(".token-remove") ?? token.appendChild(element("button", "token-remove", "×"));
