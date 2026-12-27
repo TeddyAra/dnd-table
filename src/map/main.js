@@ -11,6 +11,7 @@ import {
     setGridSize,
     setTool,
     setDrawColor,
+    setDrawStyle,
     setAreaStyle,
     showBoard,
     viewCenter,
@@ -343,6 +344,7 @@ const DM_TOOL_KEYS = { a: "area", e: "enemy", l: "ally", n: "note" };
 
 let activeTool = null;
 let drawColor = DRAW_COLORS[0];
+let drawStyle = "pen";
 
 let hintTimer = null;
 
@@ -372,6 +374,13 @@ function selectTool(tool) {
 
     for (const swatch of document.querySelectorAll("#colorSwatches button")) {
         swatch.classList.toggle("selected", tool === "erase" ? swatch.dataset.eraser === "1" : swatch.dataset.color === drawColor);
+    }
+
+    for (const button of document.querySelectorAll("#drawStyles button")) {
+        const selected = tool !== "erase" && button.dataset.style === drawStyle;
+
+        button.classList.toggle("selected", selected);
+        button.setAttribute("aria-pressed", String(selected));
     }
 
     $("drawOptions").classList.toggle("hidden", !drawing);
@@ -422,6 +431,15 @@ function flashHint(text) {
     hintTimer = setTimeout(() => {
         $("mapHint").textContent = hintFor(activeTool);
     }, 3500);
+}
+
+// What to draw with: pen, marker or wall
+for (const button of document.querySelectorAll("#drawStyles button")) {
+    button.addEventListener("click", () => {
+        drawStyle = button.dataset.style;
+        setDrawStyle(drawStyle);
+        selectTool("draw");
+    });
 }
 
 // Colour swatches for the draw tool, and the eraser after them
